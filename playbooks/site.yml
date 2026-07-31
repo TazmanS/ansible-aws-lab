@@ -1,0 +1,21 @@
+---
+- name: Configure all servers
+  hosts: all
+  become: true
+
+  roles:
+    - common
+
+- name: Configure control plane
+  hosts: _control_plane
+  become: true
+
+  roles:
+    - k3s_control_plane
+
+- name: Configure workers
+  hosts: _worker
+  become: true
+
+  roles:
+    - k3s_worker

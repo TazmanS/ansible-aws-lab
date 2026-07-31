@@ -1,0 +1,23 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/k3s_worker
+- name: Create installation directory
+  file:
+    path: /tmp/k3s
+    state: directory
+    mode: "0755"
+
+- name: Download k3s installation script
+  get_url:
+    url: https://get.k3s.io
+    dest: /tmp/k3s/install.sh
+    mode: "0755"
+
+- name: Install k3s agent
+  command:
+    cmd: /tmp/k3s/install.sh
+    creates: /usr/local/bin/k3s-agent
+  environment:
+    K3S_URL: "https://{{ hostvars[groups['_control_plane'][0]].ansible_default_ipv4.address }}:6443"
+    K3S_TOKEN: "{{ hostvars[groups['_control_plane'][0]].k3s_node_token.stdout }}"
+    INSTALL_K3S_EXEC: "agent"
