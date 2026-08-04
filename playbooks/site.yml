@@ -19,3 +19,10 @@
 
   roles:
     - k3s_worker
+
+- name: Install ArgoCD
+  hosts: _control_plane
+  become: true
+
+  roles:
+    - argocd

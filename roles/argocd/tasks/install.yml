@@ -1,0 +1,55 @@
+---
+- name: Switch to venv Python
+  set_fact:
+    ansible_python_interpreter: /opt/ansible-venv/bin/python
+
+- meta: reset_connection
+
+- name: Create ArgoCD namespace
+  kubernetes.core.k8s:
+    state: present
+    kubeconfig: "{{ kubeconfig_path }}"
+    definition:
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: "{{ argocd_namespace }}"
+
+- name: Download ArgoCD install manifest
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/argoproj/argo-cd/{{ argocd_version }}/manifests/install.yaml"
+    dest: /tmp/argocd-install.yaml
+    mode: "0644"
+
+- name: Install ArgoCD
+  kubernetes.core.k8s:
+    state: present
+    kubeconfig: "{{ kubeconfig_path }}"
+    namespace: "{{ argocd_namespace }}"
+    src: /tmp/argocd-install.yaml
+
+- name: Wait for ArgoCD server
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ kubeconfig_path }}"
+    api_version: apps/v1
+    kind: Deployment
+    namespace: "{{ argocd_namespace }}"
+    name: argocd-server
+  register: argocd_server
+  until:
+    - argocd_server.resources | length > 0
+    - argocd_server.resources[0].status.availableReplicas | default(0) | int > 0
+  retries: 30
+  delay: 5
+
+- name: Copy Application manifest
+  ansible.builtin.copy:
+    src: application.yaml
+    dest: /tmp/application.yaml
+    mode: "0644"
+
+- name: Apply ArgoCD Application
+  kubernetes.core.k8s:
+    state: present
+    kubeconfig: "{{ kubeconfig_path }}"
+    src: /tmp/application.yaml

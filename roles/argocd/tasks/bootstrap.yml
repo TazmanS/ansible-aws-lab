@@ -1,0 +1,19 @@
+---
+- name: Install Python virtual environment packages
+  ansible.builtin.apt:
+    name:
+      - python3-venv
+      - python3-pip
+    state: present
+    update_cache: true
+
+- name: Create Ansible virtual environment
+  ansible.builtin.command:
+    cmd: python3 -m venv /opt/ansible-venv
+    creates: /opt/ansible-venv/bin/python
+
+- name: Install Kubernetes Python client
+  ansible.builtin.pip:
+    name:
+      - kubernetes
+    virtualenv: /opt/ansible-venv
