@@ -48,8 +48,20 @@
     dest: /tmp/application.yaml
     mode: "0644"
 
+- name: Copy monitoring ArgoCD Application manifest
+  ansible.builtin.copy:
+    src: application-monitoring.yaml
+    dest: /tmp/application-monitoring.yaml
+    mode: "0644"
+
 - name: Apply ArgoCD Application
   kubernetes.core.k8s:
     state: present
     kubeconfig: "{{ kubeconfig_path }}"
     src: /tmp/application.yaml
+
+- name: Apply monitoring ArgoCD Application
+  kubernetes.core.k8s:
+    state: present
+    kubeconfig: "{{ kubeconfig_path }}"
+    src: /tmp/application-monitoring.yaml
